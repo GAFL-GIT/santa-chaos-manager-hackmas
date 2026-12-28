@@ -10,6 +10,6 @@ test_stock (test_chaos.Test.test_stock) ... ok
 test_zero (test_chaos.Test.test_zero) ... ok
 
 ----------------------------------------------------------------------
-Ran 10 tests in 1.107s
+Ran 10 tests in 1.095s
 
 OK

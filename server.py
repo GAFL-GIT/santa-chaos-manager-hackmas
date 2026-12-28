@@ -9,7 +9,7 @@ def make_handler(data,mode):
    payload=body if isinstance(body,bytes) else json.dumps(body).encode()
    self.send_response(status);self.send_header("Content-Type",typ);self.send_header("Content-Length",str(len(payload)));self.send_header("Cache-Control","no-store");self.send_header("X-Content-Type-Options","nosniff");self.send_header("Content-Security-Policy","default-src 'self'; script-src 'self'; style-src 'self'; frame-ancestors 'none'");self.end_headers();self.wfile.write(payload)
   def do_GET(self):
-   files={"/":("index.html","text/html; charset=utf-8"),"/ui.js":("ui.js","text/javascript"),"/style.css":("style.css","text/css")}
+   files={"/":("index.html","text/html; charset=utf-8"),"/ui.js":("ui.js","text/javascript"),"/style.css":("style.css","text/css"),"/hero.webp":("hero.webp","image/webp")}
    if self.path in files:
     f,t=files[self.path];return self.reply(200,(ROOT/f).read_bytes(),t)
    if self.path=="/health":return self.reply(200,{"mode":mode,"connector_verified":mode=="live-box","writes":0})
