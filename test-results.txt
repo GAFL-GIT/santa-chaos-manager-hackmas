@@ -1,0 +1,15 @@
+test_command_boundary (test_agent.Agent.test_command_boundary) ... ok
+test_http (test_agent.Agent.test_http) ... ok
+test_replan (test_agent.Agent.test_replan) ... ok
+test_shortage (test_agent.Agent.test_shortage) ... ok
+test_http_read_only_and_tamper (test_chaos.ConnectorContract.test_http_read_only_and_tamper) ... ok
+test_duplicates (test_chaos.Test.test_duplicates) ... ok
+test_fairness (test_chaos.Test.test_fairness) ... ok
+test_impermissible (test_chaos.Test.test_impermissible) ... ok
+test_stock (test_chaos.Test.test_stock) ... ok
+test_zero (test_chaos.Test.test_zero) ... ok
+
+----------------------------------------------------------------------
+Ran 10 tests in 1.107s
+
+OK
