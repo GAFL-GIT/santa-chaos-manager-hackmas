@@ -1,12 +1,25 @@
-# Santa's Chaos Manager
-Original Hack-mas 2026 candidate built Dec 28. A personal agent for constrained gift allocation: maximize households served, then priority, then minimize fictional spend. Ask "budget 40", "shortage craft", "explain" and see an evidence-linked revised plan. No purchases or external writes.
-## Run
-Python 3.10+, standard library only. `python -m unittest -v` and `python server.py` (port 8080). The browser uses a local synthetic fixture unless the operator configures `SANTA_BOX_FOLDER`.
-## Real connector gate
-On a **separate authorized Sprite**, upload the exact bundled manifest.json into a new dedicated synthetic Box folder. Restrict a separate Box connector to this Sprite name prefix. Fly grants Box read/write scope; the application only performs bounded reads. Set SANTA_BOX_FOLDER to that folder ID. Startup uses `sprite-env connectors find box`, fetches the exact fixture via gateway and rejects changes. Health must show mode live-box; run a plan and inspect coverage 3/3, spend 55/60 and no writes. Do not use the Deadline Guardian folder or Sprite. No credentials in source.
-## Evidence
-10 local tests pass, including real loopback HTTP/connector-contract tests (mock upstream). Live Box, public Sprite URL, actual UI device testing, social post and contest submission are pending. No live integration claim or paid operation. The snapshot is read at server startup, not on every public page visit.
+# Santa’s Chaos Manager
 
-## Landing page
-Cinematic North Pole workshop, original generated image, snowfall, responsive hero, accessible reduced-motion settings, and interactive planning console.
-Local Python and HTTP tests passed after the design change; visual browser testing remains pending.
+[Open the interactive demo](https://gafl-git.github.io/santa-chaos-manager-hackmas/) · [Verified Sprite run](https://github.com/GAFL-GIT/santa-chaos-manager-hackmas/actions/runs/52547450074)
+
+Santa’s Chaos Manager reads a synthetic wish list through the Box connector on a Fly.io Sprite. It finds the allocation that reaches the most households, then prioritizes requests and minimizes spend as the budget or inventory changes.
+
+## Try it in 30 seconds
+
+1. Open the planner. The $60 budget covers three households for $55.
+2. Select **Budget $40**. Two households receive gifts.
+3. Select **Craft shortage**. This independent scenario resets the budget to $60. Reallocation covers all three households for $50.
+
+The public page replays plans calculated from the same synthetic manifest as the live Box run. The build checks its source fingerprint. No Box credentials or personal files are served. The planner purchases nothing.
+
+## Architecture
+
+The private Python application runs on a Fly.io Sprite. GitHub Pages serves the interactive replay independently, so visitors can test the decisions without provider access. The public demo does not directly call the private service.
+
+## Local development
+
+Run `python -m unittest -q` and `python server.py` with Python 3.10 or newer. Open http://localhost:8080. Local mode uses the bundled fixture unless SANTA_BOX_FOLDER is configured on a Sprite with a Box connector. The dedicated folder must contain only the byte-identical manifest.json.
+
+## Verification
+
+The repository includes browser checks for 1440×900, 390×844 and 320×700. The published demo checks use a fresh Chromium context at each size.
