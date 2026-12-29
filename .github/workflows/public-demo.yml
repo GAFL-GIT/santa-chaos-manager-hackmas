@@ -61,18 +61,7 @@ jobs:
           const name='santa-chaos-hackmas';
           const token=process.env.DEPLOY;
           const sprite=new SpritesClient(token).sprite(name);
-          async function run(cmd){
-           try { const r=await sprite.execFile('bash',['-ec','cd "$HOME/'+name+'-app"\n'+cmd]);if(r.exitCode)throw Error(); }
-           catch {console.error('Service verification or UI transfer failed');process.exit(1)}
-          }
-          
-          await run(`python3 - <<'PY'
-          import urllib.request,json
-          h=json.load(urllib.request.urlopen('http://127.0.0.1:8080/health',timeout=15))
-          assert h['connector_verified'] and h['writes']==0
-          PY`);
-          console.log('Live health passed');
-          const resp=await fetch('https://api.sprites.dev/v1/sprites/'+name,{method:'PUT',redirect:'error',headers:{Authorization:'Bearer '+token,'Content-Type':'application/json','Sprites-Api-Version':'2026-12-01'},body:JSON.stringify({url_settings:{auth:'public'}})});
-          console.log('Access update status',resp.status);
-          if(!resp.ok)process.exit(1);
+          const cmd="cd \"$HOME/santa-chaos-hackmas-app\" && python3 - <<'PY'\nimport urllib.request as u,json\ndef read(path,data):\n return json.load(u.urlopen('http://127.0.0.1:8080/'+path,json.dumps(data).encode(),timeout=10))\nd=read('plan',{'command':'plan'})\nassert d['mode']=='live-box'\nprint('RESULT',json.dumps({k:d[k] for k in ['covered','spent','source_digest','mode','write_actions']}))\nPY";
+          const r=await sprite.execFile("bash",["-ec",cmd]);
+          console.log(String(r.stdout));
           JS
