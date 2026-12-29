@@ -1,0 +1,54 @@
+name: Private Sprite deployment
+on: workflow_dispatch
+permissions:
+  contents: read
+concurrency: private-deployment
+jobs:
+  deploy:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Verify exact release
+        run: |
+          sha256sum -c <<'SUMS'
+          c802708ee5fe039201c262974801d0554e93334886a5b3a428062a4d67d27e57  agent.py
+          8d4a6162e34a4ad5d4b94f99adacbf49f6ed012e8a0581391c36d0670740fa24  server.py
+          df090687d7513fed2fa6f717d0f9f39410c6d92fe012129ebbb96260751f7e98  index.html
+          7697793ae6cf056b5fdd3f2f75a50abcf1764f0f95a66715b645ee169347f386  style.css
+          92a170c1698eaac84175aaa70f777deb765f944f2217763c011264c204c01d8f  ui.js
+          a5a88bf440f026e7e67615a4ae03c2c544dc6b768516ca9c8df4c342d680eb5e  chaos.py
+          ff2323cc97101c40d9ec1f5058bcf2d2c18828e052449e89a72b921c5851f52f  manifest.json
+          60cf537b50a13861750d2645e9f3242a9170aeba4a6c4a271fbb8211d4730425  hero.webp
+          SUMS
+          tar czf /tmp/app.tgz agent.py server.py index.html style.css ui.js chaos.py manifest.json hero.webp
+          mkdir /tmp/deploy
+          cd /tmp/deploy
+          npm install --ignore-scripts --no-audit --no-fund @fly/sprites
+      - name: Deploy and check private service
+        env:
+          DEPLOY: ${{ secrets.HACKMAS_PRIVATE_DEPLOY }}
+        run: |
+          test -n "$DEPLOY"
+          cd /tmp/deploy
+          node --input-type=module <<'JS'
+          import {SpritesClient} from '@fly/sprites';
+          import {readFileSync} from 'node:fs';
+          const sprite=new SpritesClient(process.env.DEPLOY).sprite('santa-chaos-hackmas');
+          async function run(command) {
+           try {
+           const result=await sprite.execFile('bash',['-c',command]);
+           console.log(String(result.stdout).slice(-850));
+           if(result.exitCode) throw Error();
+           } catch { console.error('Private Sprite operation failed'); process.exit(1); }
+          }
+          const dir='$HOME/santa-chaos-hackmas-app';
+          await run('set -eu; umask 077; mkdir -p "' +dir+'"; cd "'+dir+'"; command -v sprite-env; : > bundle.b64');
+          for (const part of readFileSync('/tmp/app.tgz').toString('base64').match(/.{1,12000}/g))
+           await run('echo '+part+' >> "'+dir+'/bundle.b64"');
+          await run('set -eu; cd "'+dir+'"; base64 -d bundle.b64 | tar xzf -; rm bundle.b64');
+          await run("set -eu\numask 077\ncd \"$HOME/santa-chaos-hackmas-app\"\nsha256sum -c <<'SUMS'\nc802708ee5fe039201c262974801d0554e93334886a5b3a428062a4d67d27e57  agent.py\n8d4a6162e34a4ad5d4b94f99adacbf49f6ed012e8a0581391c36d0670740fa24  server.py\ndf090687d7513fed2fa6f717d0f9f39410c6d92fe012129ebbb96260751f7e98  index.html\n7697793ae6cf056b5fdd3f2f75a50abcf1764f0f95a66715b645ee169347f386  style.css\n92a170c1698eaac84175aaa70f777deb765f944f2217763c011264c204c01d8f  ui.js\na5a88bf440f026e7e67615a4ae03c2c544dc6b768516ca9c8df4c342d680eb5e  chaos.py\nff2323cc97101c40d9ec1f5058bcf2d2c18828e052449e89a72b921c5851f52f  manifest.json\n60cf537b50a13861750d2645e9f3242a9170aeba4a6c4a271fbb8211d4730425  hero.webp\nSUMS\ncommand -v sprite-env\n\ncat > start.sh <<'START'\n#!/bin/sh\ncd \"$HOME/santa-chaos-hackmas-app\" || exit 1\nexport PORT=8080\nexport SANTA_BOX_FOLDER=452318966097\nexec python3 server.py\nSTART\nchmod 700 start.sh\nsprite-env services create hackmas-web --cmd \"$PWD/start.sh\"\npython3 - <<'PY'\nimport urllib.request as u,json,time\ndef call(path,data=None):\n return json.load(u.urlopen('http://127.0.0.1:8080/'+path,json.dumps(data).encode() if data else None,timeout=4))\nfor _ in range(45):\n try: h=call('health');break\n except OSError: time.sleep(1)\nelse: raise RuntimeError('No health response')\nprint(h)\nassert h['mode']=='live-box' and h['connector_verified']\nr=call('plan',dict(command='plan'))\nprint(r['covered'],r['spent'],r['write_actions'])\nassert (r['covered'],r['spent'],r['write_actions'])==(3,55,0)\nPY");
+          JS
